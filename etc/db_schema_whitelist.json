@@ -1,0 +1,28 @@
+{
+    "upturnstudio_aicommerce_feed": {
+        "column": {
+            "feed_id": true,
+            "name": true,
+            "store_id": true,
+            "is_active": true,
+            "token": true,
+            "format": true,
+            "price_tax": true,
+            "filters": true,
+            "mapping": true,
+            "cron_expression": true,
+            "last_status": true,
+            "last_message": true,
+            "product_count": true,
+            "skipped_count": true,
+            "last_generated_at": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "UPTURNSTUDIO_AICOMMERCE_FEED_TOKEN": true,
+            "UPTURNSTUDIO_AICOMMERCE_FEED_STORE_ID_STORE_STORE_ID": true
+        }
+    }
+}

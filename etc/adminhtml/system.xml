@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <tab id="upturnstudio" translate="label" sortOrder="400">
+            <label>UpturnStudio</label>
+        </tab>
+        <section id="upturnstudio_aicommerce" translate="label" type="text" sortOrder="25"
+                 showInDefault="1" showInWebsite="0" showInStore="0">
+            <label>AI Commerce</label>
+            <tab>upturnstudio</tab>
+            <resource>UpturnStudio_AiCommerce::config</resource>
+            <group id="generation" translate="label" type="text" sortOrder="10"
+                   showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Feed Generation</label>
+                <field id="batch_size" translate="label comment" type="text" sortOrder="10"
+                       showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Batch Size</label>
+                    <validate>validate-digits validate-greater-than-zero</validate>
+                    <comment>Number of products loaded per chunk while a feed is written.</comment>
+                </field>
+            </group>
+            <group id="ai_mapping" translate="label comment" type="text" sortOrder="20"
+                   showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Map with AI</label>
+                <comment>"Map with AI" sends the AI provider set up under UpturnStudio > AI the feed field list, your product and category attribute codes and labels, the store's name, URL, country and currency, and (if allowed below) a few sample values. It never sends customer, order or configuration data, and it cannot change anything: it suggests a mapping that you review before saving.</comment>
+                <field id="share_samples" translate="label comment" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Share Sample Values</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Lets the AI read up to three example values of the attributes it asks about, from enabled products and active categories, so it can tell what an attribute holds. Turn off to send codes and labels only.</comment>
+                </field>
+                <field id="excluded_attributes" translate="label comment" type="text" sortOrder="20"
+                       showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Never Share Values Of</label>
+                    <comment>Comma-separated product or category attribute codes whose values are never sent, for example cost. Their codes and labels are still listed.</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

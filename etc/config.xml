@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <upturnstudio_aicommerce>
+            <generation>
+                <batch_size>500</batch_size>
+            </generation>
+            <ai_mapping>
+                <share_samples>1</share_samples>
+                <excluded_attributes>cost</excluded_attributes>
+            </ai_mapping>
+        </upturnstudio_aicommerce>
+    </default>
+</config>

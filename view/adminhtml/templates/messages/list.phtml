@@ -1,0 +1,21 @@
+<?php
+/**
+ * UpturnStudio_AiCommerce
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$lines = (array) $block->getData('lines');
+?>
+<?= $escaper->escapeHtml((string) $block->getData('title')) ?>
+<?php if ($lines): ?>
+    <ul style="margin: .5rem 0 0 2rem; list-style: disc">
+        <?php foreach ($lines as $line): ?>
+            <li><?= $escaper->escapeHtml((string) $line) ?></li>
+        <?php endforeach; ?>
+    </ul>
+<?php endif; ?>

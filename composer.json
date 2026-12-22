@@ -1,0 +1,52 @@
+{
+    "name": "upturnstudio/module-ai-commerce",
+    "description": "Product feeds for AI shopping surfaces, starting with the OpenAI (ChatGPT) product feed: every field mappable to a static value, product attribute, category attribute or built-in source, with AI-assisted mapping.",
+    "type": "magento2-module",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Brideo",
+            "homepage": "https://brideo.co.uk"
+        }
+    ],
+    "require": {
+        "php": "~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0",
+        "magento/framework": "*",
+        "magento/framework-message-queue": "*",
+        "magento/module-backend": "*",
+        "magento/module-catalog": "*",
+        "magento/module-config": "*",
+        "magento/module-configurable-product": "*",
+        "magento/module-cron": "*",
+        "magento/module-eav": "*",
+        "magento/module-inventory-sales-api": "*",
+        "magento/module-review": "*",
+        "magento/module-store": "*",
+        "magento/module-tax": "*",
+        "magento/module-ui": "*",
+        "upturnstudio/magento-ai": "^1.1"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "UpturnStudio\\AiCommerce\\": ""
+        }
+    },
+    "homepage": "https://github.com/brideo/module-ai-commerce",
+    "support": {
+        "issues": "https://github.com/brideo/module-ai-commerce/issues",
+        "source": "https://github.com/brideo/module-ai-commerce"
+    },
+    "keywords": [
+        "magento",
+        "magento2",
+        "mage-os",
+        "openai",
+        "chatgpt",
+        "product feed",
+        "ai commerce",
+        "attribute mapping"
+    ]
+}

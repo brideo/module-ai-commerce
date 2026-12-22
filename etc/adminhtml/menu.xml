@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="UpturnStudio_AiCommerce::root" title="AI Commerce" translate="title" module="UpturnStudio_AiCommerce"
+             sortOrder="95" parent="Magento_Backend::marketing" resource="UpturnStudio_AiCommerce::root"/>
+        <add id="UpturnStudio_AiCommerce::feeds" title="OpenAI Product Feeds" translate="title"
+             module="UpturnStudio_AiCommerce" sortOrder="10" parent="UpturnStudio_AiCommerce::root"
+             action="upturnstudio_aicommerce/feed/index" resource="UpturnStudio_AiCommerce::feeds"/>
+    </menu>
+</config>

@@ -1,0 +1,21 @@
+<?php
+/**
+ * UpturnStudio_AiCommerce
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+?>
+<div class="message message-notice">
+    <p><?= $escaper->escapeHtml(__('Each row fills one OpenAI feed field. Fields marked * are required: a product missing one of them is left out of the feed, and the run reports which field was missing.')) ?></p>
+    <ul style="margin-left: 2rem">
+        <li><?= $escaper->escapeHtml(__('Typed value: one value for every item, for fields such as condition, target_countries or return_policy. Fields that differ per item, such as item_id or price, cannot be typed.')) ?></li>
+        <li><?= $escaper->escapeHtml(__('Product attribute or category attribute: category attributes are read from the product\'s deepest category, then its parents.')) ?></li>
+        <li><?= $escaper->escapeHtml(__('Template: text with product attribute codes in double braces, for example {{name}} - {{color}}. Text and URL fields only.')) ?></li>
+        <li><?= $escaper->escapeHtml(__('Prefer Parent: variants take the value from their configurable product first. When either side is empty, the other one is used.')) ?></li>
+        <li><?= $escaper->escapeHtml(__('Values are checked against each field\'s type: money becomes "79.99 USD", booleans true or false, and values that do not fit (an invalid GTIN, an unknown gender) are left out.')) ?></li>
+        <li><?= $escaper->escapeHtml(__('Map with AI suggests rows from your attributes. It never types business facts such as return policies or shipping prices, and nothing is saved until you click Save.')) ?></li>
+    </ul>
+</div>

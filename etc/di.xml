@@ -1,0 +1,568 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="upturnStudioAiCommerceGenerate" xsi:type="object">
+                    UpturnStudio\AiCommerce\Console\Command\GenerateCommand
+                </item>
+                <item name="upturnStudioAiCommercePreview" xsi:type="object">
+                    UpturnStudio\AiCommerce\Console\Command\PreviewCommand
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="UpturnStudio\AiCommerce\Console\Command\GenerateCommand">
+        <arguments>
+            <argument name="feedRepository" xsi:type="object">UpturnStudio\AiCommerce\Model\FeedRepository\Proxy</argument>
+            <argument name="generationService" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\GenerationService\Proxy</argument>
+            <argument name="feedUrlProvider" xsi:type="object">UpturnStudio\AiCommerce\Model\FeedUrlProvider\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="UpturnStudio\AiCommerce\Console\Command\PreviewCommand">
+        <arguments>
+            <argument name="previewService" xsi:type="object">UpturnStudio\AiCommerce\Model\Management\ItemPreviewService\Proxy</argument>
+        </arguments>
+    </type>
+
+    <!--
+        OpenAI product feed fields, in the order they are written. Every field of the OpenAI file-upload schema is
+        listed; another module can add or change one by adding an item here.
+
+        type: string, text, url, url_list, money, boolean, integer, decimal, rating, enum, gtin, country,
+              country_list, string_map, shipping or dimensions
+        allow_static: an admin may type one value for every item
+        ai_static: "Map with AI" may suggest a typed value (everything else is a business fact it must not invent)
+        resolver_only: only a built-in source can fill the field
+    -->
+    <type name="UpturnStudio\AiCommerce\Model\Feed\FieldPool">
+        <arguments>
+            <argument name="fields" xsi:type="array">
+                <item name="item_id" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Item ID</item>
+                    <item name="type" xsi:type="string">string</item>
+                    <item name="group" xsi:type="string">basic</item>
+                    <item name="required" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Stable ID, unique per item or variant. Never reused for a different item.</item>
+                    <item name="default_source" xsi:type="string">attribute:sku</item>
+                    <item name="max_length" xsi:type="number">255</item>
+                </item>
+                <item name="title" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Title</item>
+                    <item name="type" xsi:type="string">string</item>
+                    <item name="group" xsi:type="string">basic</item>
+                    <item name="required" xsi:type="boolean">true</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Product name, including the selected variant when relevant. Aim for at most 150 characters.</item>
+                    <item name="default_source" xsi:type="string">attribute:name</item>
+                    <item name="max_length" xsi:type="number">150</item>
+                </item>
+                <item name="description" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Description</item>
+                    <item name="type" xsi:type="string">text</item>
+                    <item name="group" xsi:type="string">basic</item>
+                    <item name="required" xsi:type="boolean">true</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Factual plain-text description of the item. Aim for at most 5,000 characters.</item>
+                    <item name="default_source" xsi:type="string">attribute:description</item>
+                    <item name="max_length" xsi:type="number">5000</item>
+                </item>
+                <item name="url" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Product URL</item>
+                    <item name="type" xsi:type="string">url</item>
+                    <item name="group" xsi:type="string">basic</item>
+                    <item name="required" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Product page for the item, with the variant selected when possible.</item>
+                    <item name="default_source" xsi:type="string">resolver:url</item>
+                </item>
+                <item name="brand" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Brand</item>
+                    <item name="type" xsi:type="string">string</item>
+                    <item name="group" xsi:type="string">basic</item>
+                    <item name="required" xsi:type="boolean">true</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="ai_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Product brand as shown on the product page. Use a real brand, not a placeholder.</item>
+                    <item name="default_source" xsi:type="string">attribute:manufacturer</item>
+                    <item name="default_use_parent" xsi:type="boolean">true</item>
+                    <item name="max_length" xsi:type="number">255</item>
+                </item>
+                <item name="seller_name" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Seller Name</item>
+                    <item name="type" xsi:type="string">string</item>
+                    <item name="group" xsi:type="string">basic</item>
+                    <item name="required" xsi:type="boolean">true</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="ai_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Name of the seller supplying this offer.</item>
+                    <item name="default_source" xsi:type="string">resolver:store_name</item>
+                    <item name="max_length" xsi:type="number">255</item>
+                </item>
+                <item name="image_url" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Image URL</item>
+                    <item name="type" xsi:type="string">url</item>
+                    <item name="group" xsi:type="string">basic</item>
+                    <item name="required" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Main product image showing this variant (direct JPEG or PNG URL).</item>
+                    <item name="default_source" xsi:type="string">resolver:image</item>
+                </item>
+                <item name="availability" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Availability</item>
+                    <item name="type" xsi:type="string">enum</item>
+                    <item name="group" xsi:type="string">basic</item>
+                    <item name="required" xsi:type="boolean">true</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Stock status. Unrecognised values become &quot;unknown&quot;.</item>
+                    <item name="default_source" xsi:type="string">resolver:availability</item>
+                    <item name="options" xsi:type="array">
+                        <item name="in_stock" xsi:type="string">in_stock</item>
+                        <item name="out_of_stock" xsi:type="string">out_of_stock</item>
+                        <item name="pre_order" xsi:type="string">pre_order</item>
+                        <item name="backorder" xsi:type="string">backorder</item>
+                        <item name="unknown" xsi:type="string">unknown</item>
+                    </item>
+                    <item name="empty_value" xsi:type="string">unknown</item>
+                </item>
+                <item name="price" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Price</item>
+                    <item name="type" xsi:type="string">money</item>
+                    <item name="group" xsi:type="string">basic</item>
+                    <item name="required" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Regular price as &quot;79.99 USD&quot;. A plain number gets the store currency.</item>
+                    <item name="default_source" xsi:type="string">resolver:price</item>
+                </item>
+                <item name="is_eligible_search" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Eligible for Search</item>
+                    <item name="type" xsi:type="string">boolean</item>
+                    <item name="group" xsi:type="string">flags</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">true enables search eligibility; false disables search and checkout. Omitted means true.</item>
+                </item>
+                <item name="group_id" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Group ID</item>
+                    <item name="type" xsi:type="string">string</item>
+                    <item name="group" xsi:type="string">variants</item>
+                    <item name="description" xsi:type="string" translatable="true">Parent listing ID shared by all variants. Must differ from item_id.</item>
+                    <item name="default_source" xsi:type="string">resolver:group_id</item>
+                    <item name="max_length" xsi:type="number">255</item>
+                </item>
+                <item name="listing_has_variations" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Listing Has Variations</item>
+                    <item name="type" xsi:type="string">boolean</item>
+                    <item name="group" xsi:type="string">variants</item>
+                    <item name="description" xsi:type="string" translatable="true">true on every variant row.</item>
+                    <item name="default_source" xsi:type="string">resolver:is_variant</item>
+                </item>
+                <item name="variant_dict" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Variant Options</item>
+                    <item name="type" xsi:type="string">string_map</item>
+                    <item name="group" xsi:type="string">variants</item>
+                    <item name="resolver_only" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">The selected options of a variant, e.g. {&quot;color&quot;:&quot;Black&quot;,&quot;size&quot;:&quot;10&quot;}.</item>
+                    <item name="default_source" xsi:type="string">resolver:variant_dict</item>
+                </item>
+                <item name="offer_id" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Offer ID</item>
+                    <item name="type" xsi:type="string">string</item>
+                    <item name="group" xsi:type="string">variants</item>
+                    <item name="description" xsi:type="string" translatable="true">Stable offer ID, unique within the feed. Never include the price.</item>
+                    <item name="max_length" xsi:type="number">255</item>
+                </item>
+                <item name="gtin" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">GTIN</item>
+                    <item name="type" xsi:type="string">gtin</item>
+                    <item name="group" xsi:type="string">variants</item>
+                    <item name="description" xsi:type="string" translatable="true">One GTIN of 8, 12, 13 or 14 digits with a valid check digit. Invalid values are left out.</item>
+                </item>
+                <item name="mpn" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">MPN</item>
+                    <item name="type" xsi:type="string">string</item>
+                    <item name="group" xsi:type="string">variants</item>
+                    <item name="description" xsi:type="string" translatable="true">Manufacturer part number. Send with brand.</item>
+                    <item name="max_length" xsi:type="number">255</item>
+                </item>
+                <item name="condition" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Condition</item>
+                    <item name="type" xsi:type="string">enum</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">new, refurbished or used.</item>
+                    <item name="default_source" xsi:type="string">static</item>
+                    <item name="default_value" xsi:type="string">new</item>
+                    <item name="options" xsi:type="array">
+                        <item name="new" xsi:type="string">new</item>
+                        <item name="refurbished" xsi:type="string">refurbished</item>
+                        <item name="used" xsi:type="string">used</item>
+                    </item>
+                </item>
+                <item name="product_category" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Product Category</item>
+                    <item name="type" xsi:type="string">string</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Your category path from broad to specific, separated by &quot;&gt;&quot;.</item>
+                    <item name="default_source" xsi:type="string">resolver:category_path</item>
+                    <item name="max_length" xsi:type="number">750</item>
+                </item>
+                <item name="material" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Material</item>
+                    <item name="type" xsi:type="string">string</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Principal materials in the item.</item>
+                    <item name="default_source" xsi:type="string">attribute:material</item>
+                    <item name="default_use_parent" xsi:type="boolean">true</item>
+                    <item name="max_length" xsi:type="number">255</item>
+                </item>
+                <item name="color" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Color</item>
+                    <item name="type" xsi:type="string">string</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Selected colour, consistent with the image.</item>
+                    <item name="default_source" xsi:type="string">attribute:color</item>
+                    <item name="max_length" xsi:type="number">255</item>
+                </item>
+                <item name="size" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Size</item>
+                    <item name="type" xsi:type="string">string</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Selected size label.</item>
+                    <item name="default_source" xsi:type="string">attribute:size</item>
+                    <item name="max_length" xsi:type="number">255</item>
+                </item>
+                <item name="gender" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Gender</item>
+                    <item name="type" xsi:type="string">enum</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">male, female or unisex.</item>
+                    <item name="default_source" xsi:type="string">attribute:gender</item>
+                    <item name="default_use_parent" xsi:type="boolean">true</item>
+                    <item name="options" xsi:type="array">
+                        <item name="male" xsi:type="string">male</item>
+                        <item name="female" xsi:type="string">female</item>
+                        <item name="unisex" xsi:type="string">unisex</item>
+                    </item>
+                </item>
+                <item name="age_group" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Age Group</item>
+                    <item name="type" xsi:type="string">enum</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">newborn, infant, toddler, kids or adult.</item>
+                    <item name="options" xsi:type="array">
+                        <item name="newborn" xsi:type="string">newborn</item>
+                        <item name="infant" xsi:type="string">infant</item>
+                        <item name="toddler" xsi:type="string">toddler</item>
+                        <item name="kids" xsi:type="string">kids</item>
+                        <item name="adult" xsi:type="string">adult</item>
+                    </item>
+                </item>
+                <item name="dimensions" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Dimensions</item>
+                    <item name="type" xsi:type="string">dimensions</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="resolver_only" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Built from the Length, Width, Height and Dimensions Unit rows; replaces them in the feed.</item>
+                </item>
+                <item name="length" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Length</item>
+                    <item name="type" xsi:type="string">decimal</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Positive product length. Needs Dimensions Unit.</item>
+                </item>
+                <item name="width" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Width</item>
+                    <item name="type" xsi:type="string">decimal</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Positive product width. Needs Dimensions Unit.</item>
+                </item>
+                <item name="height" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Height</item>
+                    <item name="type" xsi:type="string">decimal</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Positive product height. Needs Dimensions Unit.</item>
+                </item>
+                <item name="dimensions_unit" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Dimensions Unit</item>
+                    <item name="type" xsi:type="string">enum</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">in, cm, ft, m or mm, for every dimension.</item>
+                    <item name="options" xsi:type="array">
+                        <item name="in" xsi:type="string">in</item>
+                        <item name="cm" xsi:type="string">cm</item>
+                        <item name="ft" xsi:type="string">ft</item>
+                        <item name="m" xsi:type="string">m</item>
+                        <item name="mm" xsi:type="string">mm</item>
+                    </item>
+                </item>
+                <item name="weight" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Weight</item>
+                    <item name="type" xsi:type="string">decimal</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Positive net weight without packaging. Needs Item Weight Unit.</item>
+                    <item name="default_source" xsi:type="string">resolver:weight</item>
+                </item>
+                <item name="item_weight_unit" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Item Weight Unit</item>
+                    <item name="type" xsi:type="string">enum</item>
+                    <item name="group" xsi:type="string">item</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">g, kg, oz or lb.</item>
+                    <item name="default_source" xsi:type="string">resolver:weight_unit</item>
+                    <item name="options" xsi:type="array">
+                        <item name="g" xsi:type="string">g</item>
+                        <item name="kg" xsi:type="string">kg</item>
+                        <item name="oz" xsi:type="string">oz</item>
+                        <item name="lb" xsi:type="string">lb</item>
+                    </item>
+                </item>
+                <item name="additional_image_urls" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Additional Image URLs</item>
+                    <item name="type" xsi:type="string">url_list</item>
+                    <item name="group" xsi:type="string">media</item>
+                    <item name="description" xsi:type="string" translatable="true">Other views of this item. A text value is split on commas.</item>
+                    <item name="default_source" xsi:type="string">resolver:additional_images</item>
+                </item>
+                <item name="sale_price" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Sale Price</item>
+                    <item name="type" xsi:type="string">money</item>
+                    <item name="group" xsi:type="string">price</item>
+                    <item name="description" xsi:type="string" translatable="true">Current sale price, below price and in the same currency; otherwise left out.</item>
+                    <item name="default_source" xsi:type="string">resolver:sale_price</item>
+                </item>
+                <item name="seller_url" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Seller URL</item>
+                    <item name="type" xsi:type="string">url</item>
+                    <item name="group" xsi:type="string">merchant</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">The seller&apos;s storefront or profile page.</item>
+                    <item name="default_source" xsi:type="string">resolver:store_url</item>
+                </item>
+                <item name="shipping_price" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Shipping Price</item>
+                    <item name="type" xsi:type="string">money</item>
+                    <item name="group" xsi:type="string">fulfillment</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="allow_zero" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Shipping charge in the price currency; 0 means free. Do not send with Shipping.</item>
+                </item>
+                <item name="shipping" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Shipping</item>
+                    <item name="type" xsi:type="string">shipping</item>
+                    <item name="group" xsi:type="string">fulfillment</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Only for integrations set up for tuples: country:region:service_class:price, e.g. US::Standard:5.00 USD.</item>
+                </item>
+                <item name="accepts_returns" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Accepts Returns</item>
+                    <item name="type" xsi:type="string">boolean</item>
+                    <item name="group" xsi:type="string">returns</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">true accepts returns, false is final sale.</item>
+                </item>
+                <item name="return_deadline_in_days" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Return Window (days)</item>
+                    <item name="type" xsi:type="string">integer</item>
+                    <item name="group" xsi:type="string">returns</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="positive" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Days allowed for returns. Only sent when Accepts Returns is true.</item>
+                </item>
+                <item name="return_policy" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Return Policy URL</item>
+                    <item name="type" xsi:type="string">url</item>
+                    <item name="group" xsi:type="string">returns</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Public returns policy page.</item>
+                </item>
+                <item name="review_count" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Review Count</item>
+                    <item name="type" xsi:type="string">integer</item>
+                    <item name="group" xsi:type="string">reviews</item>
+                    <item name="description" xsi:type="string" translatable="true">Number of product reviews.</item>
+                    <item name="default_source" xsi:type="string">resolver:review_count</item>
+                </item>
+                <item name="star_rating" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Star Rating</item>
+                    <item name="type" xsi:type="string">rating</item>
+                    <item name="group" xsi:type="string">reviews</item>
+                    <item name="description" xsi:type="string" translatable="true">Average rating 0-5. Only sent with a positive review count.</item>
+                    <item name="default_source" xsi:type="string">resolver:star_rating</item>
+                </item>
+                <item name="marketplace_seller" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Marketplace Seller</item>
+                    <item name="type" xsi:type="string">string</item>
+                    <item name="group" xsi:type="string">additional</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Needs setup with OpenAI. Marketplace where checkout happens, for third-party offers.</item>
+                    <item name="max_length" xsi:type="number">255</item>
+                </item>
+                <item name="size_system" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Size System</item>
+                    <item name="type" xsi:type="string">enum</item>
+                    <item name="group" xsi:type="string">additional</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Needs setup with OpenAI. Sizing convention of the size field.</item>
+                    <item name="options" xsi:type="array">
+                        <item name="US" xsi:type="string">US</item>
+                        <item name="UK" xsi:type="string">UK</item>
+                        <item name="EU" xsi:type="string">EU</item>
+                        <item name="DE" xsi:type="string">DE</item>
+                        <item name="FR" xsi:type="string">FR</item>
+                        <item name="JP" xsi:type="string">JP</item>
+                        <item name="CN" xsi:type="string">CN</item>
+                        <item name="IT" xsi:type="string">IT</item>
+                        <item name="BR" xsi:type="string">BR</item>
+                        <item name="MEX" xsi:type="string">MEX</item>
+                        <item name="AU" xsi:type="string">AU</item>
+                    </item>
+                </item>
+                <item name="store_review_count" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Store Review Count</item>
+                    <item name="type" xsi:type="string">integer</item>
+                    <item name="group" xsi:type="string">additional</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Needs setup with OpenAI. Number of store or seller reviews.</item>
+                </item>
+                <item name="store_star_rating" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Store Star Rating</item>
+                    <item name="type" xsi:type="string">rating</item>
+                    <item name="group" xsi:type="string">additional</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Needs setup with OpenAI. Average store rating 0-5; only sent with a positive store review count.</item>
+                </item>
+                <item name="accepts_exchanges" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Accepts Exchanges</item>
+                    <item name="type" xsi:type="string">boolean</item>
+                    <item name="group" xsi:type="string">additional</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Needs setup with OpenAI. Whether exchanges are accepted.</item>
+                </item>
+                <item name="is_digital" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Is Digital</item>
+                    <item name="type" xsi:type="string">boolean</item>
+                    <item name="group" xsi:type="string">additional</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Needs setup with OpenAI. true for items with no physical shipment.</item>
+                </item>
+                <item name="target_countries" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Target Countries</item>
+                    <item name="type" xsi:type="string">country_list</item>
+                    <item name="group" xsi:type="string">geo</item>
+                    <item name="required" xsi:type="boolean">true</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Destination countries as ISO codes, e.g. US. Standard uploads use US.</item>
+                    <item name="default_source" xsi:type="string">static</item>
+                    <item name="default_value" xsi:type="string">US</item>
+                </item>
+                <item name="store_country" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Store Country</item>
+                    <item name="type" xsi:type="string">country</item>
+                    <item name="group" xsi:type="string">geo</item>
+                    <item name="required" xsi:type="boolean">true</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Country of the seller&apos;s store, e.g. US.</item>
+                    <item name="default_source" xsi:type="string">resolver:store_country</item>
+                </item>
+                <item name="is_ads_eligible" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Eligible for Ads</item>
+                    <item name="type" xsi:type="string">boolean</item>
+                    <item name="group" xsi:type="string">ads</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">true for products Ads should process.</item>
+                </item>
+                <item name="ads_metadata" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Ads Metadata</item>
+                    <item name="type" xsi:type="string">string_map</item>
+                    <item name="group" xsi:type="string">ads</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Product-filter keys agreed during Ads setup, as JSON, e.g. {&quot;custom_label_0&quot;:&quot;summer&quot;}.</item>
+                </item>
+                <item name="is_eligible_checkout" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Eligible for Checkout</item>
+                    <item name="type" xsi:type="string">boolean</item>
+                    <item name="group" xsi:type="string">checkout</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Opts into checkout when checkout is enabled for your integration.</item>
+                </item>
+                <item name="seller_privacy_policy" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Seller Privacy Policy URL</item>
+                    <item name="type" xsi:type="string">url</item>
+                    <item name="group" xsi:type="string">checkout</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Public privacy policy. Needed for checkout.</item>
+                </item>
+                <item name="seller_tos" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Seller Terms URL</item>
+                    <item name="type" xsi:type="string">url</item>
+                    <item name="group" xsi:type="string">checkout</item>
+                    <item name="allow_static" xsi:type="boolean">true</item>
+                    <item name="description" xsi:type="string" translatable="true">Public terms of service. Needed for checkout.</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Built-in sources. Each one says which feed fields it can fill. -->
+    <type name="UpturnStudio\AiCommerce\Model\Feed\Resolver\ResolverPool">
+        <arguments>
+            <argument name="resolvers" xsi:type="array">
+                <item name="url" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\Url</item>
+                <item name="image" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\Image</item>
+                <item name="additional_images" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\AdditionalImages</item>
+                <item name="availability" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\Availability</item>
+                <item name="price" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\Price</item>
+                <item name="sale_price" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\SalePrice</item>
+                <item name="category_path" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\CategoryPath</item>
+                <item name="group_id" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\GroupId</item>
+                <item name="is_variant" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\IsVariant</item>
+                <item name="variant_dict" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\VariantOptions</item>
+                <item name="dimensions" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\Dimensions</item>
+                <item name="weight" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\Weight</item>
+                <item name="weight_unit" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\WeightUnit</item>
+                <item name="store_name" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\StoreName</item>
+                <item name="store_url" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\StoreUrl</item>
+                <item name="store_country" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\StoreCountry</item>
+                <item name="review_count" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\ReviewCount</item>
+                <item name="star_rating" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\StarRating</item>
+                <item name="is_digital" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Resolver\IsDigital</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Feed file formats. -->
+    <type name="UpturnStudio\AiCommerce\Model\Feed\Writer\WriterPool">
+        <arguments>
+            <argument name="writers" xsi:type="array">
+                <item name="jsonl" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Writer\JsonlWriter</item>
+                <item name="csv" xsi:type="object">UpturnStudio\AiCommerce\Model\Feed\Writer\CsvWriter</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="aicommerce_feed_listing_data_source" xsi:type="string">
+                    UpturnStudio\AiCommerce\Model\ResourceModel\Feed\Grid\Collection
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <virtualType name="UpturnStudio\AiCommerce\Model\ResourceModel\Feed\Grid\Collection"
+                 type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">upturnstudio_aicommerce_feed</argument>
+            <argument name="resourceModel" xsi:type="string">UpturnStudio\AiCommerce\Model\ResourceModel\Feed</argument>
+        </arguments>
+    </virtualType>
+</config>
